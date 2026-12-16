@@ -99,6 +99,6 @@ if inp.get("alpaka"):
     data["alpaka"] = inp["alpaka"]
 if inp.get("cz", {}).get("alpaka"):
     data["cz"]["alpaka"] = inp["cz"]["alpaka"]
-data["savedAt"] = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+data["savedAt"] = dt.datetime.now(__import__("zoneinfo").ZoneInfo("Europe/Bratislava")).strftime("%Y-%m-%d %H:%M")
 json.dump(data, open(here / "data.json", "w", encoding="utf8"), separators=(",", ":"))
 print("savedAt", data["savedAt"])
