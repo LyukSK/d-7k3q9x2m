@@ -1,0 +1,474 @@
+<title>PEQNE dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f7f5f3;--panel:#fff;--fg:#191615;--muted:#6f6762;--line:#e6e0dc;--accent:#cf1f3a;--accent-soft:rgba(207,31,58,.10);--prev:#8b827c;--prev-2:#cdc6c1;--accent-2:#f29aa8;--good:#13804b;--warn:#b26a00;--c-meta:#2f5fd0;--c-tt:#0f9b9b;--c-g:#d08a00;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141211;--panel:#1d1a19;--fg:#f2eeeb;--muted:#a59c96;--line:#2f2a28;--accent:#ff4d66;--accent-soft:rgba(255,77,102,.14);--prev:#9c938d;--prev-2:#5a534f;--accent-2:#9e3445;--good:#3ccf86;--warn:#f0a73c;--c-meta:#6f95ff;--c-tt:#3fd0cf;--c-g:#f0b43c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:4px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line)}
+.tabs button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;z-index:5}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+button.chip{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button.chip:hover{border-color:var(--accent)}
+button.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+input[type=date],select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);text-transform:none;letter-spacing:0}
+.summary{font-size:13px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .value{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px}
+.kpi .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kpi.hero{border-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--panel)}
+.up{color:var(--good);font-weight:600}.down{color:var(--accent);font-weight:600}
+h3.part{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:12px 0 -8px;font-weight:600}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+section.card h2{font-size:15px;margin:0 0 4px}
+section.card p.note{margin:0 0 12px;color:var(--muted);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.box{width:11px;height:11px;border-radius:2px;display:inline-block}
+.chart{position:relative;height:260px}
+details.acc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+details.acc>summary{cursor:pointer;font-size:15px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"+";font-size:22px;line-height:1;color:var(--accent)}
+details.acc[open]>summary::after{content:"\2212"}
+details.acc>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+details.acc[open]>summary{margin-bottom:8px}
+.tablewrap{overflow-x:auto;margin-top:12px}
+.more{margin-top:10px}
+@media (max-width:640px){#tbl th,#tbl td,#tbl-ads th,#tbl-ads td{padding:6px 4px;font-size:12px}#tbl tr>:nth-child(3),#tbl tr>:nth-child(5),#tbl tr>:nth-child(6),#tbl-ads tr>:nth-child(2),#tbl-ads tr>:nth-child(3),#tbl-ads.g tr>:nth-child(4),#tbl-ads tr>:last-child{display:none}}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 5px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+#tbl-top td:nth-child(2){text-align:left;white-space:normal;min-width:180px}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.msg{background:var(--panel);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;font-size:13px}
+.foot{font-size:12px;color:var(--muted)}
+</style>
+<div class="wrap">
+<header>
+  <div><div class="eyebrow" id="eyebrow">Report · peqne.sk</div><h1>Tržby a reklama PEQNE</h1></div>
+  <div class="meta"><span class="dot"></span><span id="stamp">Načítavam…</span></div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Obchod">
+  <button type="button" role="tab" id="tab-sk" aria-selected="true">Slovensko</button>
+  <button type="button" role="tab" id="tab-cz" aria-selected="false">Česko</button>
+</div>
+
+<div class="controls" role="group" aria-label="Výber obdobia">
+  <div class="presets" id="presets"></div>
+  <div class="row">
+    <label>Od<input type="date" id="from"></label>
+    <label>Do<input type="date" id="to"></label>
+    <label>Porovnať s
+      <select id="cmp">
+        <option value="prev">Predchádzajúce obdobie</option>
+        <option value="yoy">Rovnaké obdobie minulý rok</option>
+        <option value="none">Bez porovnania</option>
+      </select>
+    </label>
+  </div>
+  <div class="summary" id="summary"></div>
+</div>
+
+<div class="msg" id="msg" hidden></div>
+
+<div class="kpis">
+  <div class="kpi hero"><div class="label">Objednávky</div><div class="value" id="k-orders">–</div><div class="sub" id="k-orders-sub"></div></div>
+  <div class="kpi"><div class="label">Celkové tržby</div><div class="value" id="k-rev">–</div><div class="sub" id="k-rev-sub">s DPH a dopravou</div></div>
+  <div class="kpi"><div class="label">Čisté tržby</div><div class="value" id="k-net">–</div><div class="sub" id="k-net-sub">bez DPH a dopravy</div></div>
+  <div class="kpi"><div class="label">Náklady na reklamu</div><div class="value" id="k-cost">–</div><div class="sub" id="k-cost-sub"></div></div>
+  <div class="kpi"><div class="label">PNO</div><div class="value" id="k-pno">–</div><div class="sub" id="k-pno-sub"></div></div>
+  <div class="kpi"><div class="label">Blended ROAS</div><div class="value" id="k-broas">–</div><div class="sub" id="k-broas-sub"></div></div>
+  <div class="kpi"><div class="label">New customer ROAS</div><div class="value" id="k-nroas">–</div><div class="sub" id="k-nroas-sub"></div></div>
+</div>
+
+<section class="card">
+  <h2>Objednávky</h2>
+  <p class="note" id="ord-note"></p>
+  <div class="legend"><span><span class="box" style="background:var(--accent)"></span>Vybrané obdobie</span><span id="lg-cmp"><span class="box" style="background:var(--prev)"></span>Porovnanie</span></div>
+  <div class="chart"><canvas id="c-orders" role="img" aria-label="Počet objednávok vo vybranom období a v porovnaní">Graf sa načítava.</canvas></div>
+</section>
+
+<section class="card">
+  <h2>Tržby</h2>
+  <p class="note">Čisté tržby po dňoch (alebo týždňoch pri dlhšom období).</p>
+  <div class="chart"><canvas id="c-rev" role="img" aria-label="Čisté tržby vo vybranom období a v porovnaní">Graf sa načítava.</canvas></div>
+  <div class="tablewrap"><table id="tbl"><thead><tr id="tbl-head"></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  <button type="button" class="chip more" id="more-tbl"></button>
+</section>
+
+<section class="card">
+  <h2>Priemerná objednávka a zákazníci</h2>
+  <p class="note">Nový zákazník nakúpil prvýkrát, vracajúci už predtým nakúpil. Údaje zo Shopify.</p>
+  <div class="kpis" style="margin-bottom:14px">
+    <div class="kpi"><div class="label">Priemerná objednávka</div><div class="value" id="a-aov">–</div><div class="sub" id="a-aov-sub"></div></div>
+    <div class="kpi"><div class="label">Noví zákazníci</div><div class="value" id="a-new">–</div><div class="sub" id="a-new-sub"></div></div>
+    <div class="kpi"><div class="label">Vracajúci zákazníci</div><div class="value" id="a-ret">–</div><div class="sub" id="a-ret-sub"></div></div>
+  </div>
+  <div class="legend">
+    <span><span class="box" style="background:var(--accent-2)"></span>Noví</span>
+    <span><span class="box" style="background:var(--accent)"></span>Vracajúci</span>
+  </div>
+  <div class="chart"><canvas id="c-cust" role="img" aria-label="Noví a vracajúci zákazníci vo vybranom období">Graf sa načítava.</canvas></div>
+</section>
+
+<section class="card" id="top-card">
+  <h2>Top 5 najpredávanejších produktov</h2>
+  <p class="note" id="top-note"></p>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <div class="presets" id="top-sort" role="group" aria-label="Zoradiť podľa"></div>
+    <div class="presets" id="top-chips" role="group" aria-label="Obdobie"></div>
+  </div>
+  <div class="tablewrap"><table id="tbl-top"><thead><tr><th>Poradie</th><th style="text-align:left">Produkt</th><th>Predané kusy</th><th>Čisté tržby</th></tr></thead><tbody></tbody></table></div>
+  <h2 style="margin-top:18px">Predaj sád</h2>
+  <p class="note">Pančuchy zo sád sú započítané aj v rebríčku produktov vyššie. Riadi sa tým istým výberom obdobia a zoradenia.</p>
+  <div class="tablewrap"><table id="tbl-sets"><thead><tr><th>Sada</th><th>Predané sady</th><th>Čisté tržby</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+</section>
+
+<details class="card acc" id="al-card">
+  <summary>Alpakové pančuchy po mesiacoch</summary>
+  <p class="note" id="al-note"></p>
+  <div class="presets" id="al-chips" role="group" aria-label="Ukazovateľ" style="margin-bottom:8px"></div>
+  <div class="legend">
+    <span><span class="box" style="background:var(--prev)"></span><span id="al-lg-prev"></span></span>
+    <span><span class="box" style="background:var(--accent)"></span><span id="al-lg-cur"></span></span>
+  </div>
+  <div class="chart"><canvas id="c-al" role="img" aria-label="Predaj alpakových pančúch po mesiacoch, medziročné porovnanie">Graf sa načítava.</canvas></div>
+  <div class="tablewrap"><table id="tbl-al"><thead><tr id="al-head"></tr></thead><tbody></tbody></table></div>
+</details>
+
+<h3 class="part">Reklama</h3>
+<section class="card">
+  <h2>Náklady na reklamu</h2>
+  <p class="note" id="ads-note"></p>
+  <div class="legend">
+    <span><span class="box" style="background:var(--c-meta)"></span>Meta</span>
+    <span><span class="box" style="background:var(--c-tt)"></span>TikTok</span>
+    <span id="lg-g"><span class="box" style="background:var(--c-g)"></span>Google Ads</span>
+  </div>
+  <div class="chart"><canvas id="c-ads" role="img" aria-label="Náklady na reklamu podľa kanála">Graf sa načítava.</canvas></div>
+  <div class="tablewrap"><table id="tbl-ads"><thead><tr id="ads-head"></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  <button type="button" class="chip more" id="more-ads"></button>
+</section>
+
+<div id="fc-wrap" hidden>
+<h3 class="part" style="margin-bottom:12px">Predikcia do konca roka</h3>
+<section class="card">
+  <h2>Čisté tržby 2026 narastajúco po mesiacoch</h2>
+  <p class="note" id="fc-note"></p>
+  <div class="kpis" style="margin-bottom:14px">
+    <div class="kpi hero"><div class="label">Rok 2026 spolu, odhad</div><div class="value" id="fc-year">–</div><div class="sub" id="fc-year-sub"></div></div>
+    <div class="kpi"><div class="label">December, odhad</div><div class="value" id="fc-dec">–</div><div class="sub" id="fc-dec-sub"></div></div>
+    <div class="kpi"><div class="label">Ostáva do konca roka</div><div class="value" id="fc-rest">–</div><div class="sub" id="fc-rest-sub"></div></div>
+  </div>
+  <label style="max-width:420px;margin-bottom:12px">Denný rozpočet na reklamu do konca roka: <span id="fc-bud-val"></span><input type="range" id="fc-bud" step="1"></label>
+  <div class="legend">
+    <span><span class="box" style="background:var(--accent)"></span>2026 skutočnosť</span>
+    <span><span class="box" style="background:var(--accent-2)"></span>2026 odhad</span>
+    <span><span class="box" style="background:var(--prev)"></span>2025</span>
+  </div>
+  <div class="chart" style="height:300px"><canvas id="c-fc" role="img" aria-label="Narastajúce čisté tržby 2026 s odhadom do konca roka oproti 2025">Graf sa načítava.</canvas></div>
+  <div class="tablewrap"><table id="tbl-fc"><thead><tr><th>Mesiac</th><th>2026</th><th>2025</th><th>Narastajúco 2026</th><th>Narastajúco 2025</th><th>Rozdiel</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div>
+
+<p class="foot" id="foot"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const DAY=864e5;
+  const toT=s=>Date.parse(s+"T00:00:00Z");
+  const toS=t=>new Date(t).toISOString().slice(0,10);
+  const nf=(o)=>new Intl.NumberFormat("sk-SK",o);
+  let CUR="EUR", ROOT=null;
+  const eur=n=>nf({style:"currency",currency:CUR,currencyDisplay:"narrowSymbol",maximumFractionDigits:0}).format(n);
+  const eur2=n=>nf({style:"currency",currency:CUR,currencyDisplay:"narrowSymbol",minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+  const int=n=>nf({maximumFractionDigits:0}).format(n);
+  const dec=n=>nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+  const pct=n=>nf({maximumFractionDigits:1}).format(n)+"%";
+  const fmtD=s=>{const [y,m,d]=s.split("-");return Number(d)+". "+Number(m)+". "+y};
+  const fmtS=s=>{const [,m,d]=s.split("-");return Number(d)+". "+Number(m)+"."};
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+
+  let DATA=null, MAP={}, TODAY="", FIRST="", LAST="", hasG=false, charts={};
+  const state={from:"",to:"",cmp:"yoy",preset:"30"};
+  const all={tbl:false,ads:false};
+
+  const addDays=(s,n)=>toS(toT(s)+n*DAY);
+  const monthStart=s=>s.slice(0,8)+"01";
+  const monthEnd=s=>{const t=new Date(toT(s));return toS(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0))};
+  const diffDays=(a,b)=>Math.round((toT(b)-toT(a))/DAY);
+
+  const PRESETS=[
+    ["today","Dnes",()=>[TODAY,TODAY]],
+    ["yest","Včera",()=>[LAST,LAST]],
+    ["7","Posledných 7 dní",()=>[addDays(LAST,-6),LAST]],
+    ["14","Posledných 14 dní",()=>[addDays(LAST,-13),LAST]],
+    ["30","Posledných 30 dní",()=>[addDays(LAST,-29),LAST]],
+    ["90","Posledných 90 dní",()=>[addDays(LAST,-89),LAST]],
+    ["tm","Tento mesiac",()=>[monthStart(LAST),LAST]],
+    ["lm","Minulý mesiac",()=>{const p=addDays(monthStart(LAST),-1);return [monthStart(p),p]}],
+    ["bf","Black Friday 2026",()=>["2026-11-27","2026-11-30"]],
+    ["ytd","Tento rok",()=>[LAST.slice(0,4)+"-01-01",LAST]],
+    ["all","Všetko",()=>[FIRST,LAST]],
+    ["custom","Vlastné",null]
+  ];
+
+  function renderPresets(){
+    const box=$("presets");box.textContent="";
+    PRESETS.filter(p=>p[0]!=="today"||TODAY).forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=l;b.setAttribute("aria-pressed",String(state.preset===k));b.addEventListener("click",()=>{state.preset=k;if(k!=="custom"){const p=PRESETS.find(x=>x[0]===k)[2]();state.from=p[0];state.to=p[1];}render();});box.appendChild(b);});
+  }
+
+  function rowsFor(from,to){const out=[];for(let t=toT(from);t<=toT(to);t+=DAY){const s=toS(t);const r=MAP[s];out.push(r?{d:s,has:true,o:r[1],g:r[2],n:r[3],nw:r[4],rt:r[5],m:r[6],t:r[7],gg:r[8],nn:r[9]||0}:{d:s,has:false,o:0,g:0,n:0,nw:0,rt:0,m:0,t:0,gg:0,nn:0});}return out;}
+
+  function bucketize(rows,size){
+    const out=[];
+    for(let i=0;i<rows.length;i+=size){const sl=rows.slice(i,i+size);out.push({d:sl[0].d,e:sl[sl.length-1].d,o:sum(sl.map(x=>x.o)),g:sum(sl.map(x=>x.g)),n:sum(sl.map(x=>x.n)),nw:sum(sl.map(x=>x.nw)),rt:sum(sl.map(x=>x.rt)),m:sum(sl.map(x=>x.m)),t:sum(sl.map(x=>x.t)),gg:sum(sl.map(x=>x.gg)),nn:sum(sl.map(x=>x.nn))});}
+    return out;
+  }
+  const tot=rows=>({o:sum(rows.map(x=>x.o)),g:sum(rows.map(x=>x.g)),n:sum(rows.map(x=>x.n)),nw:sum(rows.map(x=>x.nw)),rt:sum(rows.map(x=>x.rt)),m:sum(rows.map(x=>x.m)),t:sum(rows.map(x=>x.t)),gg:sum(rows.map(x=>x.gg)),nn:sum(rows.map(x=>x.nn))});
+
+  function delta(el,cur,prev){if(!prev||!isFinite(cur/prev))return;const v=(cur/prev-1)*100;const s=document.createElement("span");s.className=v>=0?"up":"down";s.textContent=" "+(v>=0?"+":"")+Math.round(v)+"%";el.appendChild(s);}
+  function setSub(id,text,cur,prev){const el=$(id);el.textContent=text;if(prev!==undefined)delta(el,cur,prev);}
+
+  function mk(key,canvas,cfg){if(!window.Chart)return;if(charts[key])charts[key].destroy();charts[key]=new Chart(canvas,cfg);}
+  function opts(stacked){const grid=css("--line"),tick=css("--muted");return {responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false}},scales:{x:{stacked:!!stacked,grid:{display:false},ticks:{color:tick,maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{stacked:!!stacked,beginAtZero:true,grid:{color:grid},ticks:{color:tick}}}};}
+  function row(tb,cells,cls,tag){const tr=document.createElement("tr");if(cls)tr.className=cls;cells.forEach(v=>{const td=document.createElement(tag||"td");td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);}
+  function head(tr,cells){tr.textContent="";cells.forEach(v=>{const th=document.createElement("th");th.textContent=v;tr.appendChild(th);});}
+
+  function render(){
+    if(!DATA)return;
+    // validate
+    if(state.from<FIRST)state.from=FIRST; const MAX=TODAY||LAST; if(state.to>MAX)state.to=MAX; if(state.from>state.to)state.from=state.to;
+    $("from").value=state.from;$("to").value=state.to;$("cmp").value=state.cmp;$("from").min=FIRST;$("from").max=MAX;$("to").min=FIRST;$("to").max=MAX;
+    renderPresets();
+    const len=diffDays(state.from,state.to)+1;
+    const cur=rowsFor(state.from,state.to);
+    let cmpRows=null,cmpLabel="";
+    if(state.cmp==="prev"){const pf=addDays(state.from,-len),pt=addDays(state.from,-1);cmpRows=rowsFor(pf,pt);cmpLabel=fmtD(pf)+" až "+fmtD(pt);}
+    else if(state.cmp==="yoy"){const pf=addDays(state.from,-364),pt=addDays(state.to,-364);cmpRows=rowsFor(pf,pt);cmpLabel=fmtD(pf)+" až "+fmtD(pt);}
+    if(cmpRows&&cmpRows.every(x=>!x.has))cmpRows=null;
+    $("summary").textContent=len+" dní, "+fmtD(state.from)+" až "+fmtD(state.to)+(cmpRows?" · porovnanie "+cmpLabel:"");
+    $("msg").hidden=!(TODAY&&state.from<=TODAY&&state.to>=TODAY);
+    if(!$("msg").hidden)$("msg").textContent="Dnešok je neúplný deň, stav k "+DATA.today.time+". Porovnanie ráta s celým dňom, preto dnešné čísla vychádzajú nižšie.";
+
+    const T=tot(cur),P=cmpRows?tot(cmpRows):null;
+    $("k-orders").textContent=int(T.o);
+    setSub("k-orders-sub",P?"porovnanie "+int(P.o):"",T.o,P?P.o:undefined);
+    $("k-rev").textContent=eur(T.g);
+    setSub("k-rev-sub",P?"s DPH a dopravou · porovnanie "+eur(P.g):"s DPH a dopravou",T.g,P?P.g:undefined);
+    $("k-net").textContent=eur(T.n);
+    setSub("k-net-sub",P?"bez DPH a dopravy · porovnanie "+eur(P.n):"bez DPH a dopravy",T.n,P?P.n:undefined);
+    const C=T.m+T.t+T.gg, PC=P?P.m+P.t+P.gg:0;
+    $("k-cost").textContent=eur(C);
+    setSub("k-cost-sub","Meta "+eur(T.m)+" · TikTok "+eur(T.t)+(hasG?" · Google "+eur(T.gg):""),C,P?PC:undefined);
+    const pn=(n,c)=>n?c/n*100:null, ro=(n,c)=>c?n/c:null;
+    $("k-pno").textContent=T.n?pct(pn(T.n,C)):"–";
+    $("k-pno-sub").textContent="náklady / čisté tržby"+(P&&P.n&&PC?" · porovnanie "+pct(pn(P.n,PC)):"");
+    $("k-broas").textContent=C?dec(ro(T.n,C)):"–";
+    $("k-broas-sub").textContent="čisté tržby / náklady"+(C?" · s DPH "+dec(T.g/C):"")+(P&&PC?" · porovnanie "+dec(P.n/PC):"");
+    $("k-nroas").textContent=C?dec(ro(T.nn,C)):"–";
+    $("k-nroas-sub").textContent="čisté tržby nových zákazníkov / náklady"+(P&&PC?" · porovnanie "+dec(P.nn/PC):"");
+
+    // bucket size
+    const size=len<=92?1:(len<=240?7:30);
+    const unit=size===1?"dňoch":(size===7?"týždňoch":"obdobiach po 30 dňoch");
+    const bc=bucketize(cur,size), bp=cmpRows?bucketize(cmpRows,size):null;
+    const lab=bc.map(b=>size===1?fmtS(b.d):fmtS(b.d)+(b.e!==b.d?" až "+fmtS(b.e):""));
+    const acc=css("--accent"),prev=css("--prev");
+    $("ord-note").textContent="Zobrazené po "+unit+(cmpRows?", porovnanie podľa poradia dňa v období.":".");
+    $("lg-cmp").hidden=!cmpRows;
+    const ds=(k,label)=>[...(bp?[{label:"Porovnanie",data:bc.map((_,i)=>bp[i]?bp[i][k]:null),backgroundColor:prev,borderRadius:3,maxBarThickness:36}]:[]),{label,data:bc.map(b=>b[k]),backgroundColor:acc,borderRadius:3,maxBarThickness:36}];
+    mk("o",$("c-orders"),{type:"bar",data:{labels:lab,datasets:ds("o","Objednávky")},options:opts()});
+    mk("r",$("c-rev"),{type:"bar",data:{labels:lab,datasets:ds("n","Čisté tržby")},options:opts()});
+
+    // table
+    const cols=["Obdobie","Obj.","Celkové","Čisté","Priemer"].concat(bp?["Obj. por.","Čisté por.","Rozdiel"]:[]);
+    head($("tbl-head"),cols);
+    const tb=$("tbl").querySelector("tbody");tb.textContent="";
+    const first=k=>all[k]?0:Math.max(0,bc.length-7);
+    bc.forEach((b,i)=>{if(i<first("tbl"))return;const q=bp?bp[i]:null;const dif=q&&q.n?((b.n/q.n-1)*100):null;row(tb,[lab[i],int(b.o),eur(b.g),eur(b.n),b.o?eur2(b.g/b.o):""].concat(bp?[q?int(q.o):"",q?eur(q.n):"",dif===null?"":(dif>=0?"+":"")+Math.round(dif)+"%"]:[]));});
+    const tf=$("tbl").querySelector("tfoot");tf.textContent="";
+    row(tf,["Spolu",int(T.o),eur(T.g),eur(T.n),T.o?eur2(T.g/T.o):""].concat(bp?[int(P.o),eur(P.n),P.n?((T.n/P.n-1)*100>=0?"+":"")+Math.round((T.n/P.n-1)*100)+"%":""]:[]));
+
+    // customers
+    const cA=T.o?T.g/T.o:0,pA=P&&P.o?P.g/P.o:0;
+    $("a-aov").textContent=cA?eur2(cA):"–";setSub("a-aov-sub",P?"porovnanie "+eur2(pA):"",cA,P?pA:undefined);
+    const sh=(a,b)=>(a+b)?pct(a/(a+b)*100):"–";
+    $("a-new").textContent=int(T.nw)+" · "+sh(T.nw,T.rt);setSub("a-new-sub",P?"porovnanie "+int(P.nw)+" · "+sh(P.nw,P.rt):"",T.nw,P?P.nw:undefined);
+    $("a-ret").textContent=int(T.rt)+" · "+sh(T.rt,T.nw);setSub("a-ret-sub",P?"porovnanie "+int(P.rt)+" · "+sh(P.rt,P.nw):"",T.rt,P?P.rt:undefined);
+    mk("c",$("c-cust"),{type:"bar",data:{labels:lab,datasets:[{label:"Noví",data:bc.map(b=>b.nw),backgroundColor:css("--accent-2"),maxBarThickness:36},{label:"Vracajúci",data:bc.map(b=>b.rt),backgroundColor:acc,maxBarThickness:36}]},options:opts(true)});
+
+    // ads
+    $("lg-g").hidden=!hasG;
+    $("ads-note").textContent="Útrata v reklamných účtoch po "+unit+". PNO, Blended ROAS a New customer ROAS z tržieb e-shopu.";
+    const o2=opts(true);
+    const sets=[{label:"Meta",data:bc.map(b=>b.m),backgroundColor:css("--c-meta"),maxBarThickness:36},{label:"TikTok",data:bc.map(b=>b.t),backgroundColor:css("--c-tt"),maxBarThickness:36}];
+    if(hasG)sets.push({label:"Google Ads",data:bc.map(b=>b.gg),backgroundColor:css("--c-g"),maxBarThickness:36});
+    mk("a",$("c-ads"),{type:"bar",data:{labels:lab,datasets:sets},options:o2});
+    head($("ads-head"),["Obdobie","Meta","TikTok"].concat(hasG?["Google"]:[]).concat(["Spolu","Čisté","PNO","ROAS","nROAS"]));
+    const tb2=$("tbl-ads").querySelector("tbody");tb2.textContent="";
+    const adRow=(l,b)=>{const c=b.m+b.t+b.gg;return [l,eur2(b.m),eur2(b.t)].concat(hasG?[eur2(b.gg)]:[]).concat([eur2(c),eur(b.n),b.n&&c?pct(c/b.n*100):"",c&&b.n?dec(b.n/c):"",c?dec(b.nn/c):""]);};
+    bc.forEach((b,i)=>{if(i>=first("ads"))row(tb2,adRow(lab[i],b));});
+    $("tbl-ads").className=hasG?"g":"";
+    [["tbl","more-tbl"],["ads","more-ads"]].forEach(([k,id])=>{const el=$(id);el.hidden=bc.length<=7;el.textContent=all[k]?"Zobraziť len posledných 7":"Zobraziť všetko ("+bc.length+")";el.onclick=()=>{all[k]=!all[k];render();};});
+    const tf2=$("tbl-ads").querySelector("tfoot");tf2.textContent="";row(tf2,adRow("Spolu",T));
+  }
+
+  // Predikcia: priemer dvoch odhadov zvyšku decembra (vlaňajší priebeh x tohtoročné tempo; tohtoročný denný priemer x bežný pokles ku koncu mesiaca)
+  const ELAST=0.3, MES=["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
+  function forecast(){
+    if(!LAST.startsWith("2026-12")||!DATA.dec2024){$("fc-wrap").hidden=true;return;}
+    const n=Number(LAST.slice(8)), rem=31-n;
+    const val=(y,m,d,i)=>{const r=MAP[y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")];return r?r[i]:0};
+    const days=(y,i)=>Array.from({length:31},(_,k)=>val(y,12,k+1,i));
+    const d26=days(2026,3).slice(0,n), d25=days(2025,3), d24=DATA.dec2024;
+    const avg=a=>a.length?sum(a)/a.length:0;
+    let base=0;
+    if(rem>0){
+      const A=sum(d25.slice(n))*sum(d26)/sum(d25.slice(0,n));
+      const B=avg(d26)*avg([d24,d25].map(x=>avg(x.slice(n))/avg(x.slice(0,n))))*rem;
+      base=(A+B)/2;
+    }
+    const spent=sum([6,7,8].map(i=>sum(days(2026,i).slice(0,n))));
+    const roas=spent?sum(d26)/spent:0;
+    const b0=rem&&roas?base/roas/rem:0;
+    const sl=$("fc-bud");
+    if(!sl.dataset.ready&&b0){sl.min=Math.round(b0*0.5);sl.max=Math.round(b0*3);sl.value=Math.round(b0);sl.dataset.ready="1";}
+    sl.parentElement.hidden=!b0;
+    const bud=Number(sl.value)||b0;
+    const rest=b0?base*Math.pow(bud/b0,ELAST):base;
+    $("fc-wrap").hidden=false;
+    const m26=[],m25=[];
+    for(let m=1;m<=12;m++){let a=0,b=0;for(let d=1;d<=31;d++){if(!(m===12&&d>n))a+=val(2026,m,d,3);b+=val(2025,m,d,3);}m26.push(a);m25.push(b);}
+    const decSoFar=m26[11];m26[11]=decSoFar+rest;
+    const cum=a=>a.reduce((o,v)=>(o.push(v+(o.length?o[o.length-1]:0)),o),[]);
+    const c26=cum(m26),c25=cum(m25);
+    const lo=rest*0.88,hi=rest*1.12;
+    const gr=sum(days(2026,2).slice(0,n))/sum(d26);
+    $("fc-year").textContent=eur(c26[11]);
+    const ys=$("fc-year-sub");ys.textContent="rozpätie "+eur(c26[11]-rest+lo)+" až "+eur(c26[11]-rest+hi)+" · 2025 "+eur(c25[11]);delta(ys,c26[11],c25[11]);
+    $("fc-dec").textContent=eur(m26[11]);
+    const ds=$("fc-dec-sub");ds.textContent="s DPH a dopravou cca "+eur(m26[11]*gr)+" · 2025 "+eur(m25[11]);delta(ds,m26[11],m25[11]);
+    $("fc-rest").textContent=eur(rest);
+    $("fc-rest-sub").textContent=rem+" dní, od "+(n+1)+". 12. · skutočnosť k "+n+". 12. je "+eur(decSoFar);
+    $("fc-bud-val").textContent=eur(bud)+" (pri súčasnom ROAS "+dec(roas)+" je základ "+eur(b0)+")";
+    $("fc-note").textContent="Odhad vychádza z decembrových tržieb 2024 a 2025 a z tempa a ROAS tohto decembra. Pri teste na decembri 2025 sa mesačný súčet líšil od skutočnosti o 0 až 8%. Posuvník je modelový predpoklad: o 10% vyšší rozpočet pridá asi 3% tržieb.";
+    const o=opts();o.scales.y.ticks.callback=v=>int(v/1000)+" tis. "+(CUR==="EUR"?"€":"Kč");
+    o.plugins.tooltip={callbacks:{label:c=>c.dataset.label+": "+eur(c.parsed.y)}};
+    const ac=css("--accent"),a2=css("--accent-2"),pv=css("--prev");
+    mk("fc",$("c-fc"),{type:"line",data:{labels:MES.map(x=>x.slice(0,3)),datasets:[
+      {label:"2026 skutočnosť",data:c26.map((v,i)=>i<11?v:null),borderColor:ac,backgroundColor:ac,borderWidth:2.5,tension:.2},
+      {label:"2026 odhad",data:c26.map((v,i)=>i>=10?v:null),borderColor:a2,backgroundColor:a2,borderDash:[6,4],borderWidth:2.5,pointRadius:4},
+      {label:"2025",data:c25,borderColor:pv,backgroundColor:pv,borderWidth:2,tension:.2,pointRadius:2}
+    ]},options:o});
+    const tb=$("tbl-fc").querySelector("tbody");tb.textContent="";
+    MES.forEach((m,i)=>{const dif=c25[i]?(c26[i]/c25[i]-1)*100:null;row(tb,[m+(i===11?" (odhad)":""),eur(m26[i]),eur(m25[i]),eur(c26[i]),eur(c25[i]),dif===null?"":(dif>=0?"+":"")+Math.round(dif)+"%"]);});
+  }
+
+  const FOOT={
+    sk:"Objednávky a tržby sú zo Shopify obchodu peqne.sk, v €. Celkové tržby sú s DPH a dopravou (Shopify Total sales), čisté tržby sú predaj tovaru po zľavách bez DPH a dopravy (Net sales). Meta je útrata účtu PEQNE #1 zobrazená na Slovensku, TikTok účet SK_TikTok_peqne (len zobrazenia na Slovensku), Google Ads kampane s predponou SK v účte PEQNE SK.",
+    cz:"Objednávky a tržby sú zo Shopify obchodu peqne.cz, v Kč. Celkové tržby sú s DPH a dopravou (Shopify Total sales), čisté tržby bez DPH a dopravy (Net sales). Reklama sa účtuje v € a je prepočítaná na Kč denným kurzom ECB. Meta je útrata účtu PEQNE #1 zobrazená v Česku, TikTok účet SK_TikTok_peqne (len zobrazenia v Česku), Google Ads kampane s predponou CZ v účte PEQNE SK."
+  };
+  const FOOT_END=" PNO je náklady na reklamu deleno čisté tržby, Blended ROAS čisté tržby deleno náklady, New customer ROAS čisté tržby nových zákazníkov deleno náklady. Všetko sa počíta z tržieb e-shopu, nie z konverzií v reklamných systémoch.";
+  function useCountry(cz){
+    DATA=cz?ROOT.cz:ROOT;CUR=cz?"CZK":"EUR";
+    MAP={};DATA.days.forEach(x=>MAP[x[0]]=x);
+    FIRST=DATA.days[0][0];LAST=DATA.days[DATA.days.length-1][0];
+    hasG=DATA.days.some(x=>x[8]>0);
+    TODAY="";if(DATA.today&&DATA.today.row[0]>LAST){TODAY=DATA.today.row[0];MAP[TODAY]=DATA.today.row;}
+    if(state.preset==="today"&&!TODAY)state.preset="30";
+    if(state.preset!=="custom"){const p=PRESETS.find(x=>x[0]===state.preset)[2]();state.from=p[0];state.to=p[1];}
+    delete $("fc-bud").dataset.ready;
+    $("tab-sk").setAttribute("aria-selected",String(!cz));$("tab-cz").setAttribute("aria-selected",String(cz));
+    $("eyebrow").textContent="Report · peqne."+(cz?"cz":"sk");
+    $("foot").textContent=FOOT[cz?"cz":"sk"]+FOOT_END;
+  }
+
+  let topKey="30", topBy="qty";
+  const TOPK=[["7","7 dní"],["30","30 dní"],["90","90 dní"],["year","Tento rok"]];
+  function renderTop(){
+    const t=DATA.top;$("top-card").hidden=!t;if(!t)return;
+    const chips=(id,list,cur,set)=>{const box=$(id);box.textContent="";list.forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=l;b.setAttribute("aria-pressed",String(k===cur));b.addEventListener("click",()=>{set(k);renderTop();});box.appendChild(b);});};
+    chips("top-sort",[["qty","Podľa predajnosti"],["rev","Podľa tržieb"]],topBy,k=>{topBy=k;});
+    chips("top-chips",TOPK,topKey,k=>{topKey=k;});
+    $("top-note").textContent="Zoradené podľa "+(topBy==="rev"?"čistých tržieb":"počtu predaných kusov")+", stav k "+fmtD(t.to)+". Má vlastný výber obdobia, nezávislý od horného filtra.";
+    const tb=$("tbl-top").querySelector("tbody");tb.textContent="";
+    const src=topBy==="rev"?(t.rev||{}):t;
+    (src[topKey]||[]).forEach((p,i)=>row(tb,[(i+1)+".",p[0],int(p[1]),eur(p[2])]));
+    const size=n=>{const m=n.match(/(\d+)\+(\d+)/);return m?Number(m[1])+Number(m[2]):1;};
+    const sets=((t.bundles||{})[topKey]||[]).map(p=>[p[0],Math.round(p[1]/size(p[0])),p[2]]).sort((a,b)=>topBy==="rev"?b[2]-a[2]:b[1]-a[1]);
+    const sb=$("tbl-sets").querySelector("tbody");sb.textContent="";
+    sets.forEach(p=>row(sb,[p[0],int(p[1]),eur(p[2])]));
+    const sf=$("tbl-sets").querySelector("tfoot");sf.textContent="";
+    row(sf,sets.length?["Spolu",int(sum(sets.map(p=>p[1]))),eur(sum(sets.map(p=>p[2])))]:["V tomto období sa nepredala žiadna sada","",""]);
+  }
+
+  let alBy="qty";
+  function renderAlpaca(){
+    const a=DATA.alpaka;$("al-card").hidden=!a;if(!a)return;
+    const box=$("al-chips");box.textContent="";
+    [["qty","Predané kusy"],["rev","Čisté tržby"]].forEach(([k,l])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=l;b.setAttribute("aria-pressed",String(k===alBy));b.addEventListener("click",()=>{alBy=k;renderAlpaca();});box.appendChild(b);});
+    const i=alBy==="qty"?0:1, fmt=alBy==="qty"?int:eur;
+    const y=Number(a.to.slice(0,4)), cm=Number(a.to.slice(5,7)), day=Number(a.to.slice(8));
+    const get=(yy,m)=>{const r=a.m[yy+"-"+String(m).padStart(2,"0")];return r?r[i]:null;};
+    const cur=[],prev=[];
+    for(let m=1;m<=12;m++){cur.push(m<=cm?(get(y,m)||0):null);prev.push(get(y-1,m));}
+    const names=["Jan","Feb","Mar","Apr","Máj","Jún","Júl","Aug","Sep","Okt","Nov","Dec"];
+    const partial=day<new Date(Date.UTC(y,cm,0)).getUTCDate();
+    $("al-note").textContent="Všetky alpakové pančuchy spolu, stav k "+fmtD(a.to)+". Alpaka sa predáva od leta "+"2025.";
+    $("al-lg-prev").textContent=String(y-1);$("al-lg-cur").textContent=String(y);
+    const o=opts();o.plugins.tooltip={callbacks:{label:c=>c.dataset.label+": "+fmt(c.parsed.y)}};
+    mk("al",$("c-al"),{type:"bar",data:{labels:names,datasets:[{label:String(y-1),data:prev,backgroundColor:css("--prev"),borderRadius:3,maxBarThickness:22},{label:String(y),data:cur,backgroundColor:css("--accent"),borderRadius:3,maxBarThickness:22}]},options:o});
+    head($("al-head"),["Mesiac",String(y-1),String(y),"Medziročne","Medzimesačne"]);
+    const tb=$("tbl-al").querySelector("tbody");tb.textContent="";
+    const ch=(c,p)=>p?((c/p-1)*100>=0?"+":"")+Math.round((c/p-1)*100)+"%":"";
+    for(let m=1;m<=cm;m++){
+      const part=m===cm&&partial, c=cur[m-1], p=part?a.same[i]:prev[m-1];
+      const before=m>1?cur[m-2]:get(y-1,12);
+      row(tb,[names[m-1]+(part?" (1. až "+day+".)":""),p===null?"":fmt(p),fmt(c),ch(c,p),part?"":ch(c,before)]);
+    }
+  }
+
+  async function init(){
+    try{
+      const r=await fetch("data.json",{cache:"no-store"});if(!r.ok)throw 0;ROOT=await r.json();
+    }catch(_){$("stamp").textContent="Údaje sa nepodarilo načítať";const m=$("msg");m.textContent="Súbor s údajmi sa nenačítal. Skúste stránku obnoviť.";m.hidden=false;return;}
+    const sv=ROOT.savedAt.split(" ");$("stamp").textContent="Uložený stav z "+fmtS(sv[0])+" o "+sv[1];
+    $("tab-cz").hidden=!ROOT.cz;
+    const pick=cz=>{useCountry(cz);render();forecast();renderTop();renderAlpaca();};
+    $("tab-sk").addEventListener("click",()=>{location.hash="sk";pick(false);});
+    $("tab-cz").addEventListener("click",()=>{location.hash="cz";pick(true);});
+    $("fc-bud").addEventListener("input",forecast);
+    $("al-card").addEventListener("toggle",()=>{if($("al-card").open)renderAlpaca();});
+    useCountry(location.hash==="#cz"&&!!ROOT.cz);
+    $("from").addEventListener("change",e=>{state.from=e.target.value||state.from;state.preset="custom";render();});
+    $("to").addEventListener("change",e=>{state.to=e.target.value||state.to;state.preset="custom";render();});
+    $("cmp").addEventListener("change",e=>{state.cmp=e.target.value;render();});
+    render();
+    forecast();
+    renderTop();
+    renderAlpaca();
+  }
+  init();
+})();
+</script>
