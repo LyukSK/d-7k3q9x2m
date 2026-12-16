@@ -166,27 +166,6 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
   <button type="button" class="chip more" id="more-ads"></button>
 </section>
 
-<div id="fc-wrap" hidden>
-<h3 class="part" style="margin-bottom:12px">Predikcia do konca roka</h3>
-<section class="card">
-  <h2>Čisté tržby 2026 narastajúco po mesiacoch</h2>
-  <p class="note" id="fc-note"></p>
-  <div class="kpis" style="margin-bottom:14px">
-    <div class="kpi hero"><div class="label">Rok 2026 spolu, odhad</div><div class="value" id="fc-year">–</div><div class="sub" id="fc-year-sub"></div></div>
-    <div class="kpi"><div class="label">December, odhad</div><div class="value" id="fc-dec">–</div><div class="sub" id="fc-dec-sub"></div></div>
-    <div class="kpi"><div class="label">Ostáva do konca roka</div><div class="value" id="fc-rest">–</div><div class="sub" id="fc-rest-sub"></div></div>
-  </div>
-  <label style="max-width:420px;margin-bottom:12px">Denný rozpočet na reklamu do konca roka: <span id="fc-bud-val"></span><input type="range" id="fc-bud" step="1"></label>
-  <div class="legend">
-    <span><span class="box" style="background:var(--accent)"></span>2026 skutočnosť</span>
-    <span><span class="box" style="background:var(--accent-2)"></span>2026 odhad</span>
-    <span><span class="box" style="background:var(--prev)"></span>2025</span>
-  </div>
-  <div class="chart" style="height:300px"><canvas id="c-fc" role="img" aria-label="Narastajúce čisté tržby 2026 s odhadom do konca roka oproti 2025">Graf sa načítava.</canvas></div>
-  <div class="tablewrap"><table id="tbl-fc"><thead><tr><th>Mesiac</th><th>2026</th><th>2025</th><th>Narastajúco 2026</th><th>Narastajúco 2025</th><th>Rozdiel</th></tr></thead><tbody></tbody></table></div>
-</section>
-</div>
-
 <p class="foot" id="foot"></p>
 </div>
 
@@ -334,57 +313,6 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
     const tf2=$("tbl-ads").querySelector("tfoot");tf2.textContent="";row(tf2,adRow("Spolu",T));
   }
 
-  // Predikcia: priemer dvoch odhadov zvyšku decembra (vlaňajší priebeh x tohtoročné tempo; tohtoročný denný priemer x bežný pokles ku koncu mesiaca)
-  const ELAST=0.3, MES=["Január","Február","Marec","Apríl","Máj","Jún","Júl","August","September","Október","November","December"];
-  function forecast(){
-    if(!LAST.startsWith("2026-12")||!DATA.dec2024){$("fc-wrap").hidden=true;return;}
-    const n=Number(LAST.slice(8)), rem=31-n;
-    const val=(y,m,d,i)=>{const r=MAP[y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")];return r?r[i]:0};
-    const days=(y,i)=>Array.from({length:31},(_,k)=>val(y,12,k+1,i));
-    const d26=days(2026,3).slice(0,n), d25=days(2025,3), d24=DATA.dec2024;
-    const avg=a=>a.length?sum(a)/a.length:0;
-    let base=0;
-    if(rem>0){
-      const A=sum(d25.slice(n))*sum(d26)/sum(d25.slice(0,n));
-      const B=avg(d26)*avg([d24,d25].map(x=>avg(x.slice(n))/avg(x.slice(0,n))))*rem;
-      base=(A+B)/2;
-    }
-    const spent=sum([6,7,8].map(i=>sum(days(2026,i).slice(0,n))));
-    const roas=spent?sum(d26)/spent:0;
-    const b0=rem&&roas?base/roas/rem:0;
-    const sl=$("fc-bud");
-    if(!sl.dataset.ready&&b0){sl.min=Math.round(b0*0.5);sl.max=Math.round(b0*3);sl.value=Math.round(b0);sl.dataset.ready="1";}
-    sl.parentElement.hidden=!b0;
-    const bud=Number(sl.value)||b0;
-    const rest=b0?base*Math.pow(bud/b0,ELAST):base;
-    $("fc-wrap").hidden=false;
-    const m26=[],m25=[];
-    for(let m=1;m<=12;m++){let a=0,b=0;for(let d=1;d<=31;d++){if(!(m===12&&d>n))a+=val(2026,m,d,3);b+=val(2025,m,d,3);}m26.push(a);m25.push(b);}
-    const decSoFar=m26[11];m26[11]=decSoFar+rest;
-    const cum=a=>a.reduce((o,v)=>(o.push(v+(o.length?o[o.length-1]:0)),o),[]);
-    const c26=cum(m26),c25=cum(m25);
-    const lo=rest*0.88,hi=rest*1.12;
-    const gr=sum(days(2026,2).slice(0,n))/sum(d26);
-    $("fc-year").textContent=eur(c26[11]);
-    const ys=$("fc-year-sub");ys.textContent="rozpätie "+eur(c26[11]-rest+lo)+" až "+eur(c26[11]-rest+hi)+" · 2025 "+eur(c25[11]);delta(ys,c26[11],c25[11]);
-    $("fc-dec").textContent=eur(m26[11]);
-    const ds=$("fc-dec-sub");ds.textContent="s DPH a dopravou cca "+eur(m26[11]*gr)+" · 2025 "+eur(m25[11]);delta(ds,m26[11],m25[11]);
-    $("fc-rest").textContent=eur(rest);
-    $("fc-rest-sub").textContent=rem+" dní, od "+(n+1)+". 12. · skutočnosť k "+n+". 12. je "+eur(decSoFar);
-    $("fc-bud-val").textContent=eur(bud)+" (pri súčasnom ROAS "+dec(roas)+" je základ "+eur(b0)+")";
-    $("fc-note").textContent="Odhad vychádza z decembrových tržieb 2024 a 2025 a z tempa a ROAS tohto decembra. Pri teste na decembri 2025 sa mesačný súčet líšil od skutočnosti o 0 až 8%. Posuvník je modelový predpoklad: o 10% vyšší rozpočet pridá asi 3% tržieb.";
-    const o=opts();o.scales.y.ticks.callback=v=>int(v/1000)+" tis. "+(CUR==="EUR"?"€":"Kč");
-    o.plugins.tooltip={callbacks:{label:c=>c.dataset.label+": "+eur(c.parsed.y)}};
-    const ac=css("--accent"),a2=css("--accent-2"),pv=css("--prev");
-    mk("fc",$("c-fc"),{type:"line",data:{labels:MES.map(x=>x.slice(0,3)),datasets:[
-      {label:"2026 skutočnosť",data:c26.map((v,i)=>i<11?v:null),borderColor:ac,backgroundColor:ac,borderWidth:2.5,tension:.2},
-      {label:"2026 odhad",data:c26.map((v,i)=>i>=10?v:null),borderColor:a2,backgroundColor:a2,borderDash:[6,4],borderWidth:2.5,pointRadius:4},
-      {label:"2025",data:c25,borderColor:pv,backgroundColor:pv,borderWidth:2,tension:.2,pointRadius:2}
-    ]},options:o});
-    const tb=$("tbl-fc").querySelector("tbody");tb.textContent="";
-    MES.forEach((m,i)=>{const dif=c25[i]?(c26[i]/c25[i]-1)*100:null;row(tb,[m+(i===11?" (odhad)":""),eur(m26[i]),eur(m25[i]),eur(c26[i]),eur(c25[i]),dif===null?"":(dif>=0?"+":"")+Math.round(dif)+"%"]);});
-  }
-
   const FOOT={
     sk:"Objednávky a tržby sú zo Shopify obchodu peqne.sk, v €. Celkové tržby sú s DPH a dopravou (Shopify Total sales), čisté tržby sú predaj tovaru po zľavách bez DPH a dopravy (Net sales). Meta je útrata účtu PEQNE #1 zobrazená na Slovensku, TikTok účet SK_TikTok_peqne (len zobrazenia na Slovensku), Google Ads kampane s predponou SK v účte PEQNE SK.",
     cz:"Objednávky a tržby sú zo Shopify obchodu peqne.cz, v Kč. Celkové tržby sú s DPH a dopravou (Shopify Total sales), čisté tržby bez DPH a dopravy (Net sales). Reklama sa účtuje v € a je prepočítaná na Kč denným kurzom ECB. Meta je útrata účtu PEQNE #1 zobrazená v Česku, TikTok účet SK_TikTok_peqne (len zobrazenia v Česku), Google Ads kampane s predponou CZ v účte PEQNE SK."
@@ -455,17 +383,15 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
     }catch(_){$("stamp").textContent="Údaje sa nepodarilo načítať";const m=$("msg");m.textContent="Súbor s údajmi sa nenačítal. Skúste stránku obnoviť.";m.hidden=false;return;}
     const sv=ROOT.savedAt.split(" ");$("stamp").textContent="Uložený stav z "+fmtS(sv[0])+" o "+sv[1];
     $("tab-cz").hidden=!ROOT.cz;
-    const pick=cz=>{useCountry(cz);render();forecast();renderTop();renderAlpaca();};
+    const pick=cz=>{useCountry(cz);render();renderTop();renderAlpaca();};
     $("tab-sk").addEventListener("click",()=>{location.hash="sk";pick(false);});
     $("tab-cz").addEventListener("click",()=>{location.hash="cz";pick(true);});
-    $("fc-bud").addEventListener("input",forecast);
     $("al-card").addEventListener("toggle",()=>{if($("al-card").open)renderAlpaca();});
     useCountry(location.hash==="#cz"&&!!ROOT.cz);
     $("from").addEventListener("change",e=>{state.from=e.target.value||state.from;state.preset="custom";render();});
     $("to").addEventListener("change",e=>{state.to=e.target.value||state.to;state.preset="custom";render();});
     $("cmp").addEventListener("change",e=>{state.cmp=e.target.value;render();});
     render();
-    forecast();
     renderTop();
     renderAlpaca();
   }
