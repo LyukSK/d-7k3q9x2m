@@ -326,7 +326,6 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
     TODAY="";if(DATA.today&&DATA.today.row[0]>LAST){TODAY=DATA.today.row[0];MAP[TODAY]=DATA.today.row;}
     if(state.preset==="today"&&!TODAY)state.preset="30";
     if(state.preset!=="custom"){const p=PRESETS.find(x=>x[0]===state.preset)[2]();state.from=p[0];state.to=p[1];}
-    delete $("fc-bud").dataset.ready;
     $("tab-sk").setAttribute("aria-selected",String(!cz));$("tab-cz").setAttribute("aria-selected",String(cz));
     $("eyebrow").textContent="Report · peqne."+(cz?"cz":"sk");
     $("foot").textContent=FOOT[cz?"cz":"sk"]+FOOT_END;
