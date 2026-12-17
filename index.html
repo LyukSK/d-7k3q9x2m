@@ -221,7 +221,10 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
 
   function bucketize(rows,size){
     const out=[];
-    for(let i=0;i<rows.length;i+=size){const sl=rows.slice(i,i+size);out.push({d:sl[0].d,e:sl[sl.length-1].d,o:sum(sl.map(x=>x.o)),g:sum(sl.map(x=>x.g)),n:sum(sl.map(x=>x.n)),nw:sum(sl.map(x=>x.nw)),rt:sum(sl.map(x=>x.rt)),m:sum(sl.map(x=>x.m)),t:sum(sl.map(x=>x.t)),gg:sum(sl.map(x=>x.gg)),nn:sum(sl.map(x=>x.nn))});}
+    const groups=[];
+    if(size===30){let k="";rows.forEach(r=>{const m=r.d.slice(0,7);if(m!==k){groups.push([]);k=m;}groups[groups.length-1].push(r);});}
+    else for(let i=0;i<rows.length;i+=size)groups.push(rows.slice(i,i+size));
+    for(const sl of groups){out.push({d:sl[0].d,e:sl[sl.length-1].d,o:sum(sl.map(x=>x.o)),g:sum(sl.map(x=>x.g)),n:sum(sl.map(x=>x.n)),nw:sum(sl.map(x=>x.nw)),rt:sum(sl.map(x=>x.rt)),m:sum(sl.map(x=>x.m)),t:sum(sl.map(x=>x.t)),gg:sum(sl.map(x=>x.gg)),nn:sum(sl.map(x=>x.nn))});}
     return out;
   }
   const tot=rows=>({o:sum(rows.map(x=>x.o)),g:sum(rows.map(x=>x.g)),n:sum(rows.map(x=>x.n)),nw:sum(rows.map(x=>x.nw)),rt:sum(rows.map(x=>x.rt)),m:sum(rows.map(x=>x.m)),t:sum(rows.map(x=>x.t)),gg:sum(rows.map(x=>x.gg)),nn:sum(rows.map(x=>x.nn))});
@@ -270,9 +273,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
 
     // bucket size
     const size=len<=92?1:(len<=240?7:30);
-    const unit=size===1?"dňoch":(size===7?"týždňoch":"obdobiach po 30 dňoch");
+    const unit=size===1?"dňoch":(size===7?"týždňoch":"mesiacoch");
     const bc=bucketize(cur,size), bp=cmpRows?bucketize(cmpRows,size):null;
-    const lab=bc.map(b=>size===1?fmtS(b.d):fmtS(b.d)+(b.e!==b.d?" až "+fmtS(b.e):""));
+    const MN=["jan","feb","mar","apr","máj","jún","júl","aug","sep","okt","nov","dec"];const lab=bc.map(b=>size===1?fmtS(b.d):size===30?MN[Number(b.d.slice(5,7))-1]+" "+b.d.slice(0,4):fmtS(b.d)+(b.e!==b.d?" až "+fmtS(b.e):""));
     const acc=css("--accent"),prev=css("--prev");
     $("ord-note").textContent="Zobrazené po "+unit+(cmpRows?", porovnanie podľa poradia dňa v období.":".");
     $("lg-cmp").hidden=!cmpRows;
