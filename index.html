@@ -78,6 +78,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
       <select id="cmp">
         <option value="prev">Predchádzajúce obdobie</option>
         <option value="yoy">Rovnaké obdobie minulý rok</option>
+        <option value="yoyw">Rovnaké dni v týždni minulý rok</option>
         <option value="none">Bez porovnania</option>
       </select>
     </label>
@@ -247,7 +248,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line)}
     const cur=rowsFor(state.from,state.to);
     let cmpRows=null,cmpLabel="";
     if(state.cmp==="prev"){const pf=addDays(state.from,-len),pt=addDays(state.from,-1);cmpRows=rowsFor(pf,pt);cmpLabel=fmtD(pf)+" až "+fmtD(pt);}
-    else if(state.cmp==="yoy"){const pf=addDays(state.from,-364),pt=addDays(state.to,-364);cmpRows=rowsFor(pf,pt);cmpLabel=fmtD(pf)+" až "+fmtD(pt);}
+    else if(state.cmp==="yoy"||state.cmp==="yoyw"){const ly=s=>{const [y,m,d]=s.split("-");return (Number(y)-1)+"-"+m+"-"+(m==="02"&&d==="29"?"28":d)};const pf=state.cmp==="yoy"?ly(state.from):addDays(state.from,-364),pt=state.cmp==="yoy"?ly(state.to):addDays(state.to,-364);cmpRows=rowsFor(pf,pt);cmpLabel=fmtD(pf)+" až "+fmtD(pt);}
     if(cmpRows&&cmpRows.every(x=>!x.has))cmpRows=null;
     $("summary").textContent=len+" dní, "+fmtD(state.from)+" až "+fmtD(state.to)+(cmpRows?" · porovnanie "+cmpLabel:"");
     $("msg").hidden=!(TODAY&&state.from<=TODAY&&state.to>=TODAY);
